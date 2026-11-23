@@ -1,5 +1,7 @@
 # Exa総合検索
 
+紹介ページ: https://hungrysnails.github.io/exa-search-agent/
+
 *This project's UI and documentation are written in Japanese, as it was built for Japanese-speaking
 users. The app itself works regardless of language, but expect Japanese throughout the interface and
 this README.*
@@ -18,6 +20,12 @@ this README.*
 ## モード
 
 UI上の選択肢は、Exa側の呼称（APIの値）にそろえて「日本語(API値)」の形で表記しています。
+
+両モードとも、既定では日本語のクエリ・調査依頼をGeminiで英訳してからExaに渡します。英語圏の検索エンジンは
+英語でいちばんよく働き、同じ内容でも問いの言語によって見つかる記事そのものが変わることがあるためです。
+英訳では語を落とさず、曖昧で一語に定まらない語は訳語の後に元の日本語を括弧で残します（例: 運用(オペレーション)）。
+国内の話題のように日本語のままの検索が向く場合は、各モードの「クエリを英訳しない（原文のまま検索・調査・
+国内向けの話題向け）」チェックボックスで英訳をスキップし、原文のまま検索・調査できます。
 
 ### Exa Search（検索）
 - Exaの `/search` API + Geminiの日本語要約による、速いWeb検索

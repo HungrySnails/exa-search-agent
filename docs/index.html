@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="ja" data-ui-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exa総合検索</title>
+<meta name="description" content="Exa SearchとExa Agentを1つの画面で切り替えて使い、結果について声で質問できる個人向けWebアプリ。検索は英語で、日本語への橋渡しはGeminiが受け持つ。">
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --text: #1c1917;
+    --muted: #57534e;
+    --border: #e7e5e4;
+    --accent: #0369a1;
+    --accent-soft: #e0f2fe;
+    --core: #7c2d12;
+    --core-soft: #ffedd5;
+    --edge: #5b21b6;
+    --edge-soft: #ede9fe;
+    --on-accent: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c0a09;
+      --surface: #1c1917;
+      --text: #f5f5f4;
+      --muted: #a8a29e;
+      --border: #292524;
+      --accent: #38bdf8;
+      --accent-soft: #0c4a6e;
+      --core: #fdba74;
+      --core-soft: #431407;
+      --edge: #c4b5fd;
+      --edge-soft: #2e1065;
+      --on-accent: #0c0a09;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+    line-height: 1.75;
+  }
+  html[data-ui-lang="en"] body { line-height: 1.6; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+
+  /* 言語切り替え: JSが無くても日本語が出るように、既定で英語を隠す */
+  [data-lang="en"] { display: none; }
+  html[data-ui-lang="en"] [data-lang="en"] { display: revert; }
+  html[data-ui-lang="en"] [data-lang="ja"] { display: none; }
+
+  header.top {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 0; gap: 12px;
+  }
+  .brand { font-weight: 700; letter-spacing: .02em; }
+  .brand small { color: var(--muted); font-weight: 400; margin-left: .5em; }
+  .lang-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .lang-switch button {
+    font: inherit; font-size: .85rem; padding: 4px 12px; border: 0; cursor: pointer;
+    background: transparent; color: var(--muted);
+  }
+  .lang-switch button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+
+  .hero { padding: 48px 0 40px; }
+  .hero h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.3; margin: 0 0 16px; letter-spacing: .01em; }
+  .hero p.lead { font-size: 1.1rem; color: var(--muted); margin: 0 0 24px; max-width: 46em; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-block; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600;
+    border: 1px solid var(--border); color: var(--text); background: var(--surface);
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+  section { padding: 40px 0; border-top: 1px solid var(--border); }
+  section h2 { font-size: 1.5rem; margin: 0 0 8px; }
+  section > .wrap > p.intro { color: var(--muted); margin: 0 0 24px; max-width: 46em; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+  }
+  .card .kicker { font-size: .8rem; color: var(--accent); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+  .card h3 { margin: 4px 0 8px; font-size: 1.15rem; }
+  .card p { margin: 0; color: var(--muted); }
+  .loop-note { margin-top: 16px; color: var(--muted); font-size: .95rem; }
+
+  /* コアと縁の図 */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 8px 0 28px; }
+  .step {
+    flex: 1 1 120px; border-radius: 10px; padding: 12px; font-size: .92rem; text-align: center;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  }
+  .step b { display: block; font-size: .78rem; letter-spacing: .05em; }
+  .step.edge { background: var(--edge-soft); color: var(--edge); }
+  .step.core { background: var(--core-soft); color: var(--core); flex-grow: 1.4; }
+  .step.user { background: var(--surface); border: 1px dashed var(--border); color: var(--muted); }
+  .arrow { align-self: center; color: var(--muted); font-size: 1.1rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: .85rem; color: var(--muted); margin-bottom: 24px; }
+  .legend span::before { content: ""; display: inline-block; width: .8em; height: .8em; border-radius: 3px; margin-right: .4em; vertical-align: -.05em; }
+  .legend .l-core::before { background: var(--core-soft); border: 1px solid var(--core); }
+  .legend .l-edge::before { background: var(--edge-soft); border: 1px solid var(--edge); }
+  @media (max-width: 640px) {
+    .flow { flex-direction: column; }
+    .arrow { transform: rotate(90deg); }
+  }
+
+  ol.principles { list-style: none; counter-reset: p; padding: 0; margin: 0; display: grid; gap: 16px; }
+  ol.principles li {
+    counter-increment: p; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px 18px 60px; position: relative;
+  }
+  ol.principles li::before {
+    content: counter(p); position: absolute; left: 20px; top: 18px;
+    width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    font-weight: 700; font-size: .9rem; display: flex; align-items: center; justify-content: center;
+  }
+  ol.principles h3 { margin: 0 0 4px; font-size: 1.08rem; }
+  ol.principles p { margin: 0; color: var(--muted); }
+  ol.principles li.exception { border-style: dashed; }
+
+  ul.plain { padding-left: 1.2em; margin: 0; }
+  ul.plain li { margin: 6px 0; }
+
+  footer { border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--muted); font-size: .9rem; }
+  footer a, section a { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Exa総合検索<small>exa-search-agent</small></div>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+</div>
+
+<main>
+  <div class="wrap hero">
+    <h1>
+      <span data-lang="ja">英語で探して、<br>日本語で受け取る。</span>
+      <span data-lang="en">Search in English,<br>read in Japanese.</span>
+    </h1>
+    <p class="lead" data-lang="ja">
+      Exaの速い検索(Exa Search)と深い調査(Exa Agent)を1つの画面で切り替えて使い、
+      結果について声で質問できる、個人向けのWebアプリです。検索と調査は、英語圏のエンジンがいちばん力を出せる英語で行い、
+      日本語への橋渡しはGeminiが受け持ちます。
+    </p>
+    <p class="lead" data-lang="en">
+      A personal web app that puts Exa's fast search (Exa Search) and deep, multi-step research (Exa Agent)
+      side by side on one screen, and lets you ask follow-up questions about the results by voice.
+      The searching and researching happen in English, where these engines are strongest;
+      Gemini carries everything across to Japanese and back.
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/HungrySnails/exa-search-agent">
+        <span data-lang="ja">GitHubで見る</span><span data-lang="en">View on GitHub</span>
+      </a>
+      <a class="btn" href="https://github.com/HungrySnails/exa-search-agent#readme">
+        <span data-lang="ja">導入・設定・料金(README)</span><span data-lang="en">Setup, config &amp; pricing (README)</span>
+      </a>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2><span data-lang="ja">3つの使い方</span><span data-lang="en">Three ways to use it</span></h2>
+      <p class="intro" data-lang="ja">調べものの深さに合わせて、道具を持ち替えます。</p>
+      <p class="intro" data-lang="en">Pick the tool that matches how deep you need to go.</p>
+      <div class="cards">
+        <div class="card">
+          <div class="kicker">Exa Search</div>
+          <h3><span data-lang="ja">探す</span><span data-lang="en">Look it up</span></h3>
+          <p data-lang="ja">キーワードから記事を集め、記事ごとの日本語要約と、全体の総括を返します。引っかかった点を、手早く確かめるための道具です。</p>
+          <p data-lang="en">Gathers articles for a keyword and returns a Japanese summary of each, plus an overview across all of them. For quickly checking something that caught your attention.</p>
+        </div>
+        <div class="card">
+          <div class="kicker">Exa Agent</div>
+          <h3><span data-lang="ja">深く調べる</span><span data-lang="en">Dig deep</span></h3>
+          <p data-lang="ja">調査の依頼文を渡すと、Exaが何段階もかけてWebを調べ、出典付きのレポートを書きます。レポートは構成を保ったまま全文を日本語に訳し、短い要点を添えます。</p>
+          <p data-lang="en">Hand it a research request and Exa works through the web in several steps, writing a report with sources. The full report is translated into Japanese with its structure intact, with a short digest alongside.</p>
+        </div>
+        <div class="card">
+          <div class="kicker">Gemini Live</div>
+          <h3><span data-lang="ja">問いかける</span><span data-lang="en">Talk it through</span></h3>
+          <p data-lang="ja">結果が出たら、そのレポートや記事一覧について、マイクで質問できます。必要なら出典の本文を取り寄せて答え、話の中で見えてきた次の調査テーマを、クエリ欄に書き込みます。</p>
+          <p data-lang="en">Once results are in, ask questions about the report or article list out loud. The model can pull in the full text of a source when it needs to, and writes the next research topic that comes up in conversation into the query box.</p>
+        </div>
+      </div>
+      <p class="loop-note" data-lang="ja">探す → 深く調べる → 問いかける → 次の問い、と一巡して最初に戻れるようにしています。</p>
+      <p class="loop-note" data-lang="en">Look it up → dig deep → talk it through → the next question, and back to the start.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2><span data-lang="ja">設計の考え方</span><span data-lang="en">How it is designed</span></h2>
+      <p class="intro" data-lang="ja">
+        英語話者に寄りがちな最新のツールを、日本語話者が使いやすいように整える。そのための分担は1つです。
+        中心の「探す・判断する」は専門の検索エンジンに英語のまま任せ、ユーザーに接する縁の「訳す・話す」だけを、多言語に強いGeminiが受け持ちます。
+      </p>
+      <p class="intro" data-lang="en">
+        The goal is to make tools built mostly for English speakers comfortable for Japanese speakers.
+        The split is simple: the core work of finding and judging stays with a specialist search engine, in English.
+        Only the edge that faces the user — translating and talking — goes to Gemini, a generalist that handles many languages well.
+        The same split would work for any language that is not English.
+      </p>
+
+      <div class="flow" aria-hidden="true">
+        <div class="step user"><span data-lang="ja">日本語の問い</span><span data-lang="en">Question in Japanese</span></div>
+        <div class="arrow">→</div>
+        <div class="step edge"><b>EDGE · Gemini</b><span data-lang="ja">英訳</span><span data-lang="en">Translate to English</span></div>
+        <div class="arrow">→</div>
+        <div class="step core"><b>CORE · Exa</b><span data-lang="ja">英語で検索・調査・判断</span><span data-lang="en">Search, research, judge — in English</span></div>
+        <div class="arrow">→</div>
+        <div class="step edge"><b>EDGE · Gemini</b><span data-lang="ja">和訳 / 声で答える</span><span data-lang="en">Translate back / answer by voice</span></div>
+        <div class="arrow">→</div>
+        <div class="step user"><span data-lang="ja">日本語の結果</span><span data-lang="en">Results in Japanese</span></div>
+      </div>
+      <div class="legend">
+        <span class="l-core" data-lang="ja">コア: 専門家に、英語のまま任せる</span>
+        <span class="l-core" data-lang="en">Core: left to the specialist, in English</span>
+        <span class="l-edge" data-lang="ja">縁: 訳す・話すだけ</span>
+        <span class="l-edge" data-lang="en">Edge: translate and talk, nothing more</span>
+      </div>
+
+      <ol class="principles">
+        <li>
+          <h3><span data-lang="ja">検索は英語で行う</span><span data-lang="en">Search in English</span></h3>
+          <p data-lang="ja">日本語の問いは、英訳してからExaに渡します。英語圏の検索エンジンは英語でいちばんよく働き、問いの言語によって見つかる記事そのものが変わることも多いからです。英訳では語を落とさず、一語に定まらない語は元の日本語を括弧で残します。国内の話題のように日本語のほうが向く場合は、英訳せずにそのまま検索することもできます。</p>
+          <p data-lang="en">A Japanese question is translated into English before it reaches Exa. English-first search engines work best in English, and the language of a query often changes which articles turn up at all. The translation drops no words, and keeps the original Japanese in parentheses for any term without a single clear equivalent. For topics better covered in Japanese, such as domestic news, you can skip translation and search as-is.</p>
+        </li>
+        <li>
+          <h3><span data-lang="ja">縁では訳すだけで、作り変えない</span><span data-lang="en">At the edge, translate — don't rewrite</span></h3>
+          <p data-lang="ja">調査レポートは要約で置き換えず、全文を訳します。調査の価値は「〜ではない」「確認できない」といった区別や留保に宿りますが、要約はそれを真っ先に削ってしまうからです。短い要点は、全文に添えるおまけです。</p>
+          <p data-lang="en">Research reports are translated in full, not replaced with a summary. Much of a report's value lies in its distinctions and caveats — "this is not X", "this could not be confirmed" — and those are the first things a summary cuts. The short digest is an extra, shown next to the full text.</p>
+        </li>
+        <li>
+          <h3><span data-lang="ja">声の質疑には原文を渡す</span><span data-lang="en">Give the voice model the original</span></h3>
+          <p data-lang="ja">声で答えるモデルには、訳も要約もしていないExaの出力をそのまま渡します。間に訳を挟まないほうが元の区別が保たれ、モデルは英語の題材を読んで日本語で答えられます。URLは読み上げず、根拠は出典の名前で答えます。</p>
+          <p data-lang="en">The voice model receives Exa's output exactly as written — untranslated and unsummarized. With no translation in between, the original distinctions survive, and the model reads the English material and answers in Japanese. It never reads URLs aloud; it names the source instead.</p>
+        </li>
+        <li>
+          <h3><span data-lang="ja">Exaの結果を捨てない</span><span data-lang="en">Never throw away Exa's results</span></h3>
+          <p data-lang="ja">翻訳や要約が、Geminiの利用上限などで失敗しても、英語の原文や要約なしの記事一覧を、理由を添えて表示します。検索と調査に払った分の結果が、失われないようにするためです。</p>
+          <p data-lang="en">If translation or summarizing fails — say, because a Gemini limit was hit — the app still shows the English original or the plain article list, with a note explaining why. You keep what you already paid Exa for.</p>
+        </li>
+        <li class="exception">
+          <h3><span data-lang="ja">自覚している例外</span><span data-lang="en">A known exception</span></h3>
+          <p data-lang="ja">検索モードの「総括」(複数の記事を横断したまとめ)だけは、訳ではなくGeminiが中身を書いています。記事をまたいでまとめる役が、検索エンジンの側にないための例外です。</p>
+          <p data-lang="en">The overview in search mode — a synthesis across several articles — is the one place where Gemini writes the content rather than translating it. The search engine has no component that summarizes across articles, so this is a deliberate exception.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2><span data-lang="ja">想定している使い方</span><span data-lang="en">Who it is for</span></h2>
+      <ul class="plain" data-lang="ja">
+        <li>利用者が自分でExaとGeminiのAPIキーを用意し、自分や身内の少人数のためにデプロイして使う、個人向けのアプリです。Vercelの無料枠で動くように作っています。</li>
+        <li>入口は1つの合言葉で守る簡易な仕組みで、不特定多数への公開には向きません。</li>
+        <li>声の質疑では、マイクの音声がGoogleに送られます。Geminiのキーの種類(課金の有無)によって、送った内容の扱いが変わります。</li>
+        <li>導入の手順、環境変数、料金の目安は<a href="https://github.com/HungrySnails/exa-search-agent#readme">README</a>にまとめています。</li>
+      </ul>
+      <ul class="plain" data-lang="en">
+        <li>A personal app: you bring your own Exa and Gemini API keys and deploy it for yourself or a small group you know. It is built to run on Vercel's free tier.</li>
+        <li>Access is guarded by a single shared passphrase — a simple gate, not suited to public, open-to-anyone deployments.</li>
+        <li>Voice Q&amp;A sends your microphone audio to Google. How that data is handled depends on your Gemini key (billing enabled or not).</li>
+        <li>Setup steps, environment variables and cost estimates are in the <a href="https://github.com/HungrySnails/exa-search-agent#readme">README</a> (written in Japanese).</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p data-lang="ja">このページは、設計の考え方を紹介するものです。機能の細部や数値は、READMEを正とします。</p>
+    <p data-lang="en">This page explains the ideas behind the design. For exact features and figures, the README is the source of truth.</p>
+    <p>MIT License · <a href="https://github.com/HungrySnails/exa-search-agent">GitHub</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var LANGS = ["ja", "en"];
+  var KEY = "exa-search-agent-docs-lang";
+
+  function readStored() {
+    try { return localStorage.getItem(KEY); } catch (e) { return null; }
+  }
+  function store(lang) {
+    try { localStorage.setItem(KEY, lang); } catch (e) { /* 保存できなくても表示は切り替わる */ }
+  }
+  function apply(lang) {
+    var root = document.documentElement;
+    root.setAttribute("data-ui-lang", lang);
+    root.setAttribute("lang", lang);
+    var buttons = document.querySelectorAll("[data-set-lang]");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute("aria-pressed", String(buttons[i].getAttribute("data-set-lang") === lang));
+    }
+  }
+
+  // 優先順位: URLの ?lang= → 前回の選択 → 日本語
+  var fromUrl = new URLSearchParams(location.search).get("lang");
+  var initial = LANGS.indexOf(fromUrl) >= 0 ? fromUrl
+              : LANGS.indexOf(readStored()) >= 0 ? readStored()
+              : "ja";
+  apply(initial);
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-set-lang]");
+    if (!btn) return;
+    var lang = btn.getAttribute("data-set-lang");
+    apply(lang);
+    store(lang);
+    var url = new URL(location.href);
+    if (lang === "ja") url.searchParams.delete("lang"); else url.searchParams.set("lang", lang);
+    history.replaceState(null, "", url);
+  });
+})();
+</script>
+</body>
+</html>
